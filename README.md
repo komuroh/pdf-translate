@@ -69,9 +69,3 @@ cp node_modules/tesseract.js-core/tesseract-core-{,simd-}lstm.wasm.js tesseract/
 ## ライセンス
 
 pdf.js（Apache-2.0）、Tesseract.js / tesseract.js-core（Apache-2.0）を同梱。自作部分は MIT（`LICENSE` 参照）。
-
-## Claude Code向けメモ
-
-- 変更は最小限に。抽象化・ビルド工程は入れない（素のJSのまま）
-- `viewer.js` が本体（約110行）。`overlay()` が描画の共通処理、`translate()` が言語判定＋翻訳、`getFn()` が英語経由のフォールバック
-- 同梱ライブラリ(`pdf*.mjs`, `tesseract/`)は編集しない。GitHubに置く場合はサイズ(約10MB)に注意（必要なら `.gitignore` して上記コマンドで取得する形にしてもよい）
