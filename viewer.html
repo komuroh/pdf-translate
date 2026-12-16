@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>PDF翻訳</title>
+<style>
+body{font:14px sans-serif;margin:0;background:#525659}
+#bar{position:sticky;top:0;z-index:9;background:#323639;color:#fff;padding:8px;display:flex;gap:8px;align-items:center}
+#url{flex:1;padding:6px}
+#st{color:#ccc}
+.pg{position:relative;margin:12px auto;background:#fff}
+.ov{position:absolute;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;font-family:"Yu Gothic","Meiryo",sans-serif;font-weight:bold}
+.orig .ov{display:none}
+</style></head><body>
+<div id="bar"><input id="url" placeholder="PDFのURL"><button id="go">翻訳</button>
+<input type="file" id="f" accept=".pdf"><label><input type="checkbox" id="o">原文を表示</label>
+<label title="文字データの無いPDF（スキャン等）のOCR言語">OCR言語<select id="lang">
+<option value="eng">English</option><option value="ces">Čeština</option><option value="deu">Deutsch</option>
+<option value="fra">Français</option><option value="spa">Español</option><option value="rus">Русский</option>
+<option value="chi_sim">简体中文</option><option value="chi_tra">繁體中文</option><option value="kor">한국어</option></select></label>
+<span id="st"></span></div>
+<div id="out"></div>
+<script src="tesseract/tesseract.min.js"></script>
+<script type="module" src="viewer.js"></script>
+</body></html>
