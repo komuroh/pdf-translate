@@ -48,7 +48,6 @@ Translation: Chrome built-in Translator / LanguageDetector APIs (on-device). Lan
 ## Known issues / TODO
 
 - [ ] OCR path: check that `corePath` / `workerBlobURL:false` / CSP work on an extension page
-- [ ] Collapse repeated multilingual (cs/en/de) lines into one
 - [ ] Auto-detect OCR language (OSD) or allow multiple languages
 - [ ] Translate by paragraph for long text (currently per line/item, which splits sentences)
 - [ ] Progress display, cancel, per-page lazy rendering (for large PDFs)
