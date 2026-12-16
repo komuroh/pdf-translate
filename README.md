@@ -1,3 +1,5 @@
+[日本語](README.md) | [English](README.en.md)
+
 # PDF翻訳（Chrome拡張）
 
 Chromeで開いているPDFを、**ブラウザ内だけで**日本語に翻訳し、元のレイアウトに重ねて表示する拡張機能。
