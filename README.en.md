@@ -5,7 +5,7 @@
 Translates the PDF open in Chrome into Japanese **entirely inside the browser** and overlays the result on the original layout.
 A workaround for Chrome's built-in page translation not working on PDFs. No uploads, no API keys.
 
-> Status: v3. Only syntax-checked; **not yet verified in a real Chrome**. Start by testing it.
+> Status: v3. Verified working in a real Chrome.
 
 ## Usage
 
@@ -49,7 +49,7 @@ Translation: Chrome built-in Translator / LanguageDetector APIs (on-device). Lan
 
 ## Known issues / TODO
 
-- [ ] Verify in a real Chrome (especially with the two PDFs below)
+- [x] Verify in a real Chrome (especially with the two PDFs below)
   - Text layer, multilingual: https://jidelnivozy.cz/menu/doc/minibarrailjet.pdf
   - No text layer (assumed scan, unknown language, ~27 pages): https://www.mofa.go.jp/mofaj/files/000236482.pdf
 - [ ] OCR path: check that `corePath` / `workerBlobURL:false` / CSP work on an extension page

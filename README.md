@@ -5,7 +5,7 @@
 Chromeで開いているPDFを、**ブラウザ内だけで**日本語に翻訳し、元のレイアウトに重ねて表示する拡張機能。
 Chrome標準のページ翻訳がPDFに効かない問題への対処。アップロード・APIキー不要。
 
-> 状態: v3。構文チェックのみ実施で、**実機のChromeでは未検証**。まず動作確認から始めること。
+> 状態: v3。実機のChromeで動作確認済み。
 
 ## 使い方
 
@@ -49,7 +49,7 @@ viewer.js:
 
 ## 既知の課題・次にやること
 
-- [ ] 実機での動作確認（特に下記2つのPDF）
+- [x] 実機での動作確認（特に下記2つのPDF）
   - 文字データあり・多言語併記: https://jidelnivozy.cz/menu/doc/minibarrailjet.pdf
   - 文字データなし(スキャン想定、言語不明、約27p): https://www.mofa.go.jp/mofaj/files/000236482.pdf
 - [ ] OCR経路: `corePath` / `workerBlobURL:false` / CSP が拡張ページで通るか
