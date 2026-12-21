@@ -11,8 +11,10 @@ $("o").onchange = e => out.classList.toggle("orig", e.target.checked);
 const models = {}, fns = {}, cache = {}, vis = new Set();
 let det, needClick, docOcr, pdf, pages = [], ocrMode, tok = 0, busy = false, curUrl = "";
 
+// 失敗(NotAllowedError等)した Promise をキャッシュに残さない。残すと、後でクリックしても二度と翻訳できない
 const mk = (a, b) => models[a + b] ??= Translator.create({ sourceLanguage: a, targetLanguage: b,
-  monitor: m => m.addEventListener("downloadprogress", e => st.textContent = `${a}→${b} モデルDL ${Math.round(e.loaded * 100)}%`) });
+  monitor: m => m.addEventListener("downloadprogress", e => st.textContent = `${a}→${b} モデルDL ${Math.round(e.loaded * 100)}%`) })
+  .catch(e => { delete models[a + b]; throw e; });
 
 // 直接 xx→ja が無ければ英語経由
 async function getFn(src) {
@@ -76,21 +78,45 @@ async function getOcr(lang) {
   return ocr;
 }
 
-// 矩形(x,y,w,bh)を背景色で塗り、日本語を中央に重ねる。文字は元の行の幅に必ず収める
-function overlay(d, g, c, ja, x, y, w, bh, fs) {
+// ブロック(x,y,w,bh)を背景色で塗り、日本語を折り返して重ねる。文字は元の枠(幅・高さ)に収まるまで縮小
+function overlay(d, g, c, ja, x, y, w, bh, fs, n) {
   x = Math.max(0, Math.floor(x)); y = Math.max(0, Math.floor(y));
   w = Math.min(Math.ceil(w) + 2, c.width - x); bh = Math.min(Math.ceil(bh), c.height - y);
   if (w <= 0 || bh <= 0) return;
   const px = g.getImageData(x, y, w, bh).data, bg = bgColor(ring(g, c, x, y, w, bh)), lum = .3 * bg[0] + .59 * bg[1] + .11 * bg[2];
   // 文字色 = 背景から十分離れた画素の平均（無ければ白黒）
-  let r = 0, gg = 0, b = 0, n = 0;
-  for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) > 150) { r += px[i]; gg += px[i + 1]; b += px[i + 2]; n++; }
-  const fg = n > 5 ? `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})` : lum > 140 ? "#000" : "#fff";
+  let r = 0, gg = 0, b = 0, k = 0;
+  for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) > 150) { r += px[i]; gg += px[i + 1]; b += px[i + 2]; k++; }
+  const fg = k > 5 ? `rgb(${r / k | 0},${gg / k | 0},${b / k | 0})` : lum > 140 ? "#000" : "#fff";
   const e = document.createElement("div"), sp = document.createElement("span");
-  e.className = "ov"; sp.textContent = ja; e.append(sp);
+  e.className = "ov"; sp.textContent = ja; sp.style.textAlign = n > 1 ? "left" : "center"; e.append(sp);
   e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${bh}px;background:rgb(${bg});color:${fg};font-size:${fs}px`;
   d.append(e);
-  if (sp.offsetWidth > w) e.style.fontSize = Math.max(5, fs * w / sp.offsetWidth) + "px";
+  for (let f = fs; sp.offsetHeight > bh + 1 && f > 5;) e.style.fontSize = (f -= .5) + "px";
+}
+
+// pdf.jsの文字断片(item)を 行 → 段落 にまとめる。断片ごとに訳すと意味が崩れるため、段落単位で翻訳する
+function blocksFromItems(items, vp) {
+  const lines = [], pars = [];
+  for (const it of items) {
+    if (!it.str) continue;
+    const t = pdfjs.Util.transform(vp.transform, it.transform), h = Math.hypot(t[2], t[3]), x = t[4], y = t[5], w = it.width * vp.scale;
+    if (!(h > 0)) continue;
+    const L = lines.slice(-20).reverse().find(l => Math.abs(y - l.y) < .4 * l.h && x - l.x1 > -.5 * l.h && x - l.x1 < 2 * l.h && Math.abs(h - l.h) < .3 * l.h);
+    if (L) { L.s += (x - L.x1 > .15 * L.h && !/\s$/.test(L.s) && !/^\s/.test(it.str) ? " " : "") + it.str; L.x1 = x + w; }
+    else lines.push({ s: it.str, x0: x, x1: x + w, y, h });
+  }
+  for (const l of lines) {
+    if (!l.s.trim()) continue;
+    // 直前の行と同じ段落: 行間が詰まっている・同じ大きさ・左揃え(または中央揃え)・前の行が右端近くまで届いている
+    const P = pars.slice(-8).reverse().find(p => { const q = p.last, dy = l.y - q.y;
+      return dy > .5 * l.h && dy < 1.6 * l.h && Math.abs(l.h - q.h) < .25 * l.h &&
+        ((l.x0 > p.x0 - 1.5 * l.h && l.x0 < p.x0 + 3 * l.h && q.x1 > p.x1 - 8 * l.h) ||
+         Math.abs((l.x0 + l.x1) / 2 - (p.x0 + p.x1) / 2) < 1.5 * l.h); });
+    if (P) { P.s += (/\S-$/.test(P.s) ? "" : " ") + l.s.trim(); P.x0 = Math.min(P.x0, l.x0); P.x1 = Math.max(P.x1, l.x1); P.last = l; P.n++; }
+    else pars.push({ s: l.s.trim(), x0: l.x0, x1: l.x1, top: l.y - l.h, last: l, fs: l.h, n: 1 });
+  }
+  return pars.map(p => ({ s: p.s.replace(/\s+/g, " "), x: p.x0, y: p.top, w: p.x1 - p.x0, h: p.last.y - p.top + .3 * p.last.h, fs: p.fs, n: p.n }));
 }
 
 // 2倍(K)解像度でページを描画してOCR
@@ -138,29 +164,22 @@ async function renderPage(pg, i) {
     const key = lang + $("psm").value + K;
     if (pg.ocrKey !== key) {
       const data = pre && lang === "eng" ? pre : await runOcr(pg, i, lang, K);
-      // 信頼度の低い単語（写真のノイズ等）を除いて行を作り直す。文字サイズは単語高さの中央値から決める
-      pg.lines = data.lines.map(l => {
-        const ws = l.words.filter(w => w.confidence >= 40 && /\p{L}/u.test(w.text)); if (!ws.length) return;
-        const s = ws.map(w => w.text).join(" "); if (!LETTERS.test(s)) return;
+      // 信頼度の低い単語（写真のノイズ等）を除いて段落を作り直す。文字サイズは単語高さの中央値から決める
+      pg.blocks = (data.paragraphs ?? data.lines.map(l => ({ lines: [l] }))).map(pa => {
+        const ls = pa.lines.map(l => l.words.filter(w => w.confidence >= 40 && /\p{L}/u.test(w.text))).filter(ws => ws.length); if (!ls.length) return;
+        const ws = ls.flat(), s = ls.map(l => l.map(w => w.text).join(" ")).join(" "); if (!LETTERS.test(s)) return;
         const x0 = Math.min(...ws.map(w => w.bbox.x0)), x1 = Math.max(...ws.map(w => w.bbox.x1));
         const y0 = Math.min(...ws.map(w => w.bbox.y0)), y1 = Math.max(...ws.map(w => w.bbox.y1));
         const hs = ws.map(w => w.bbox.y1 - w.bbox.y0).sort((a, b) => a - b);
-        return { s, x: x0 / K, y: y0 / K, w: (x1 - x0) / K, h: (y1 - y0) / K, fs: hs[hs.length >> 1] / K * .85 };
+        return { s, x: x0 / K, y: y0 / K, w: (x1 - x0) / K, h: (y1 - y0) / K, fs: hs[hs.length >> 1] / K * .9, n: ls.length };
       }).filter(Boolean);
       pg.ocrKey = key;
     }
-    for (const l of pg.lines) {
-      if (PRICE.test(l.s)) continue;
-      const ja = await translate(l.s, want); if (!ja || ja === l.s) continue;
-      overlay(d, g, c, ja, l.x, l.y, l.w, l.h, l.fs);
-    }
-  } else {
-    for (const it of (await p.getTextContent()).items) {
-      const s = it.str.trim(); if (!LETTERS.test(s) || PRICE.test(s)) continue;
-      const ja = await translate(s, want); if (!ja || ja === s) continue;
-      const t = pdfjs.Util.transform(vp.transform, it.transform), h = Math.hypot(t[2], t[3]);
-      overlay(d, g, c, ja, t[4], t[5] - h, it.width * vp.scale, h * 1.3, h * .9);
-    }
+  }
+  for (const b of ocrMode ? pg.blocks : blocksFromItems((await p.getTextContent()).items, vp)) {
+    if (!LETTERS.test(b.s) || PRICE.test(b.s)) continue;
+    const ja = await translate(b.s, want); if (!ja || ja === b.s) continue;
+    overlay(d, g, c, ja, b.x, b.y, b.w, b.h, b.fs, b.n);
   }
   pg.done = want;
 }
@@ -216,6 +235,8 @@ async function load(data, url) {
 
 $("go").onclick = async () => {
   const url = $("url").value;
+  // モデルDLにはクリック直後の操作が要る。PDF取得で時間が空く前に、選択言語のモデルを先に用意する
+  if ("Translator" in self) getFn($("src").value === "auto" ? "en" : $("src").value).catch(() => {});
   try {
     if (pdf && url === curUrl) return reset(); // 同じPDFなら再取得せず、訳だけやり直す（モデルDLのクリック用）
     st.textContent = "取得中…"; await load(await (await fetch(url)).arrayBuffer(), url);
