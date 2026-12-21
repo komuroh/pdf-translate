@@ -56,12 +56,10 @@ Translation: Chrome built-in Translator / LanguageDetector APIs (on-device). Lan
 
 ## Changelog
 
-### v1.1 (2026-12-21)
+### v1.0 (2026-12-17 -)
 - Concept change: translate only pages on screen (more as you scroll), translate only the chosen source language, fit text to the original line width. The "OCR language" selector is merged into "source language"
 - "Auto" also detects the OCR language (from the first OCR page; English if several languages are mixed)
 - Added PSM and resolution-scale selectors plus debug output to the console, for comparing OCR accuracy (see `OCR精度改善メモ.md`)
-
-### v1.0 (2026-12-17)
 - Initial public release (MIT). Japanese and English READMEs
 - OCR now runs only when the whole document has no text layer (not on cover or photo-only pages)
 - Low-confidence short strings are translated as the document's main language
