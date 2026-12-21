@@ -50,11 +50,16 @@ Translation: Chrome built-in Translator / LanguageDetector APIs (on-device). Lan
 ## Known issues / TODO
 
 - [ ] OCR path: check that `corePath` / `workerBlobURL:false` / CSP work on an extension page
-- [ ] Translate by paragraph for long text (currently per line/item, which splits sentences)
+- [ ] Headings are sometimes merged into the following paragraph (tune the line-spacing / font-size checks)
 - [ ] Progress display, cancel, freeing rendered canvases (for large PDFs; per-page lazy processing is done)
 - [ ] Save the translation (HTML/PDF export)
 
 ## Changelog
+
+### v1.2 (2026-12-21)
+- For PDFs with a text layer, translate by paragraph (fragments -> lines -> paragraphs) instead of per fragment, fixing garbled translations. The translation wraps inside the paragraph box and shrinks until it fits
+- OCR text is also translated per paragraph
+- Fixed failed translation-model downloads being cached (translation never recovered after clicking). The selected language's model is now requested right when "翻訳" is clicked
 
 ### v1.1 (2026-12-21)
 - Concept change: translate only pages on screen (more as you scroll), translate only the chosen source language, fit text to the original line width. The "OCR language" selector is merged into "source language"
