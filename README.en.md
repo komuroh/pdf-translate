@@ -50,11 +50,13 @@ Translation: Chrome built-in Translator / LanguageDetector APIs (on-device). Lan
 ## Known issues / TODO
 
 - [ ] OCR path: check that `corePath` / `workerBlobURL:false` / CSP work on an extension page
-- [ ] Headings are sometimes merged into the following paragraph (tune the line-spacing / font-size checks)
 - [ ] Progress display, cancel, freeing rendered canvases (for large PDFs; per-page lazy processing is done)
 - [ ] Save the translation (HTML/PDF export)
 
 ## Changelog
+
+### v1.3 (2026-12-21)
+- Fixed headings being merged into the following paragraph (a line that does not reach the column's right edge now ends the paragraph)
 
 ### v1.2 (2026-12-21)
 - For PDFs with a text layer, translate by paragraph (fragments -> lines -> paragraphs) instead of per fragment, fixing garbled translations. The translation wraps inside the paragraph box and shrinks until it fits
