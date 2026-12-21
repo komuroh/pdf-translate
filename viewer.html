@@ -11,10 +11,12 @@ body{font:14px sans-serif;margin:0;background:#525659}
 </style></head><body>
 <div id="bar"><input id="url" placeholder="PDFのURL"><button id="go">翻訳</button>
 <input type="file" id="f" accept=".pdf"><label><input type="checkbox" id="o">原文を表示</label>
-<label title="文字データの無いPDF（スキャン等）のOCR言語">OCR言語<select id="lang">
-<option value="eng+ces+deu">英+チェコ+独</option><option value="eng">English</option><option value="ces">Čeština</option><option value="deu">Deutsch</option>
-<option value="fra">Français</option><option value="spa">Español</option><option value="rus">Русский</option>
-<option value="chi_sim">简体中文</option><option value="chi_tra">繁體中文</option><option value="kor">한국어</option></select></label>
+<label title="この言語の文字だけを翻訳します（文字データの無いPDFのOCR言語も兼ねます）">翻訳元の言語<select id="src">
+<option value="auto">自動（言語を判定）</option><option value="en">英語</option><option value="cs">チェコ語</option><option value="de">ドイツ語</option>
+<option value="fr">フランス語</option><option value="es">スペイン語</option><option value="ru">ロシア語</option>
+<option value="zh">中国語（簡体字）</option><option value="zh-Hant">中国語（繁体字）</option><option value="ko">韓国語</option></select></label>
+<label title="OCRのページ分割モード（比較用）">PSM<select id="psm"><option value="3">3 自動</option><option value="11">11 疎テキスト</option><option value="6">6 単一ブロック</option></select></label>
+<label title="OCR解像度の倍率（比較用）">倍率<select id="k"><option>2</option><option>3</option></select></label>
 <span id="st"></span></div>
 <div id="out"></div>
 <script src="tesseract/tesseract.min.js"></script>

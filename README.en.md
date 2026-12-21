@@ -9,9 +9,10 @@ A workaround for Chrome's built-in page translation not working on PDFs. No uplo
 
 1. Open `chrome://extensions` → turn on Developer mode → "Load unpacked" and select this folder
 2. On a PDF tab, click the extension icon → the viewer opens in a new tab
-3. Click "翻訳" (Translate). You can also change the URL field or pick a local PDF file
+3. Choose the "翻訳元の言語" (source language) and click "翻訳" (Translate). You can also change the URL field or pick a local PDF file. Only the pages on screen are translated; pages that scroll into view are translated in turn
 4. "原文を表示" (Show original) turns the translation overlay off
-5. For PDFs without a text layer (scans, etc.), set the "OCR language" first, then click "翻訳"
+5. For PDFs mixing several languages, only text in the chosen source language is translated. Changing it redoes the visible pages
+6. For PDFs without a text layer (scans, etc.), the source language also sets the OCR language ("auto" detects the language from the first OCR page; English if several languages are mixed)
 
 ## How it works
 
@@ -21,7 +22,8 @@ viewer.js:
   fetch(url) → render pages with pdf.js (canvas, 1000px wide)
   ├ text layer present: translate each getTextContent() item → overlay at the same position
   └ no text layer (fewer than 3 items): render at 2x → Tesseract.js OCR → translate per line → overlay
-Overlay: fill the original rectangle with its dominant (background) color, center the Japanese text; shrink on overflow (min 65%)
+Overlay: fill the rectangle with a background color sampled from its surroundings, center the Japanese text; always shrink it to fit the original line width (min 5px)
+Scope: only pages currently on screen (IntersectionObserver); strings in other languages than the chosen source are left alone
 Translation: Chrome built-in Translator / LanguageDetector APIs (on-device). Language is detected per string
 ```
 
@@ -40,7 +42,7 @@ Translation: Chrome built-in Translator / LanguageDetector APIs (on-device). Lan
 - Chrome 138 or later (Translator / LanguageDetector APIs)
 - Each language's translation model must be downloaded on first use. **The download needs a user gesture (click)**, so on `NotAllowedError` just click "翻訳" again (each click advances one language)
 - If there is no direct `xx→ja` model, it pivots through English (see `getFn`)
-- OCR language is chosen from the dropdown, not auto-detected (tesseract.js fetches language data from jsdelivr and caches it in IndexedDB)
+- OCR language follows the source-language dropdown (not auto-detected; tesseract.js fetches language data from jsdelivr and caches it in IndexedDB)
 - Price lines (`number + Kč/Eur/HUF`) are not translated (a provisional rule for a menu PDF; delete the matching line in `viewer.js` if unwanted)
 - Local `file://` PDFs require "Allow access to file URLs" in the extension's details
 - Rotated text is misplaced. PDFs that repeat the same text in several languages get duplicated Japanese
@@ -48,10 +50,23 @@ Translation: Chrome built-in Translator / LanguageDetector APIs (on-device). Lan
 ## Known issues / TODO
 
 - [ ] OCR path: check that `corePath` / `workerBlobURL:false` / CSP work on an extension page
-- [ ] Auto-detect OCR language (OSD) or allow multiple languages
 - [ ] Translate by paragraph for long text (currently per line/item, which splits sentences)
-- [ ] Progress display, cancel, per-page lazy rendering (for large PDFs)
+- [ ] Progress display, cancel, freeing rendered canvases (for large PDFs; per-page lazy processing is done)
 - [ ] Save the translation (HTML/PDF export)
+
+## Changelog
+
+### v1.1 (2026-12-21)
+- Concept change: translate only pages on screen (more as you scroll), translate only the chosen source language, fit text to the original line width. The "OCR language" selector is merged into "source language"
+- "Auto" also detects the OCR language (from the first OCR page; English if several languages are mixed)
+- Added PSM and resolution-scale selectors plus debug output to the console, for comparing OCR accuracy (see `OCR精度改善メモ.md`)
+
+### v1.0 (2026-12-17)
+- Initial public release (MIT). Japanese and English READMEs
+- OCR now runs only when the whole document has no text layer (not on cover or photo-only pages)
+- Low-confidence short strings are translated as the document's main language
+- OCR drops low-confidence words (e.g. photo noise) and rebuilds lines from the rest; price lines are never translated, even from OCR
+- Overlay: text color estimated from the original, background color sampled from the rectangle's surroundings, font size derived from word height
 
 ## Updating the bundled libraries
 
