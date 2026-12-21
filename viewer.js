@@ -1,10 +1,10 @@
 import * as pdfjs from "./pdf.min.mjs";
+import { LETTERS, blocksFromItems, needsOcr } from "./blocks.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "pdf.worker.min.mjs";
 
 const $ = id => document.getElementById(id), st = $("st"), out = $("out"), W = 1000;
 const OCR = { auto: "eng", en: "eng", cs: "ces", de: "deu", fr: "fra", es: "spa", ru: "rus", zh: "chi_sim", "zh-Hant": "chi_tra", ko: "kor" };
 const PRICE = /\d[\d ,.]*\s*(K\S|EUR|HUF)/i; // 価格行（OCRの Kč→K& 誤認識も許容）
-const LETTERS = /\p{L}{2,}/u;
 $("url").value = new URLSearchParams(location.search).get("src") || "";
 $("o").onchange = e => out.classList.toggle("orig", e.target.checked);
 
@@ -93,32 +93,6 @@ function overlay(d, g, c, ja, x, y, w, bh, fs, n) {
   e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${bh}px;background:rgb(${bg});color:${fg};font-size:${fs}px`;
   d.append(e);
   for (let f = fs; sp.offsetHeight > bh + 1 && f > 5;) e.style.fontSize = (f -= .5) + "px";
-}
-
-// pdf.jsの文字断片(item)を 行 → 段落 にまとめる。断片ごとに訳すと意味が崩れるため、段落単位で翻訳する
-function blocksFromItems(items, vp) {
-  const lines = [], pars = [];
-  for (const it of items) {
-    if (!it.str) continue;
-    const t = pdfjs.Util.transform(vp.transform, it.transform), h = Math.hypot(t[2], t[3]), x = t[4], y = t[5], w = it.width * vp.scale;
-    if (!(h > 0)) continue;
-    const L = lines.slice(-20).reverse().find(l => Math.abs(y - l.y) < .4 * l.h && x - l.x1 > -.5 * l.h && x - l.x1 < 2 * l.h && Math.abs(h - l.h) < .3 * l.h);
-    if (L) { L.s += (x - L.x1 > .15 * L.h && !/\s$/.test(L.s) && !/^\s/.test(it.str) ? " " : "") + it.str; L.x1 = x + w; }
-    else lines.push({ s: it.str, x0: x, x1: x + w, y, h });
-  }
-  // 同じ列(左端が近い行)の右端。これに届かない行は段落の最後（見出し・短い行）とみなす
-  const right = q => q.R ??= Math.max(...lines.filter(m => Math.abs(m.x0 - q.x0) < 3 * q.h).map(m => m.x1));
-  for (const l of lines) {
-    if (!l.s.trim()) continue;
-    // 直前の行と同じ段落: 行間が詰まっている・同じ大きさ・左揃え(または中央揃え)・前の行が右端近くまで届いている
-    const P = pars.slice(-8).reverse().find(p => { const q = p.last, dy = l.y - q.y;
-      return dy > .5 * l.h && dy < 1.6 * l.h && Math.abs(l.h - q.h) < .25 * l.h &&
-        ((l.x0 > p.x0 - 1.5 * l.h && l.x0 < p.x0 + 3 * l.h && q.x1 > right(q) - 8 * l.h) ||
-         Math.abs((l.x0 + l.x1) / 2 - (p.x0 + p.x1) / 2) < 1.5 * l.h); });
-    if (P) { P.s += (/\S-$/.test(P.s) ? "" : " ") + l.s.trim(); P.x0 = Math.min(P.x0, l.x0); P.x1 = Math.max(P.x1, l.x1); P.last = l; P.n++; }
-    else pars.push({ s: l.s.trim(), x0: l.x0, x1: l.x1, top: l.y - l.h, last: l, fs: l.h, n: 1 });
-  }
-  return pars.map(p => ({ s: p.s.replace(/\s+/g, " "), x: p.x0, y: p.top, w: p.x1 - p.x0, h: p.last.y - p.top + .3 * p.last.h, fs: p.fs, n: p.n }));
 }
 
 // 2倍(K)解像度でページを描画してOCR
@@ -222,10 +196,8 @@ async function load(data, url) {
   det ??= await LanguageDetector.create();
   pdf = await pdfjs.getDocument({ data }).promise;
   // 先頭8ページに文字データが無い文書だけOCR
-  let withText = 0; const n = Math.min(pdf.numPages, 8);
-  for (let i = 1; i <= n; i++)
-    if ((await (await pdf.getPage(i)).getTextContent()).items.filter(t => LETTERS.test(t.str)).length >= 3) withText++;
-  ocrMode = withText < n * .2;
+  const first = []; for (let i = 1; i <= Math.min(pdf.numPages, 8); i++) first.push((await (await pdf.getPage(i)).getTextContent()).items);
+  ocrMode = needsOcr(first);
   // 全ページ分の枠だけ先に作る（高さは1ページ目基準。描画時に実寸へ更新）。ponytail: 描画済みcanvasは解放しない
   const v = (await pdf.getPage(1)).getViewport({ scale: 1 }); pages = [null];
   for (let i = 1; i <= pdf.numPages; i++) {

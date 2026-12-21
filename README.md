@@ -53,7 +53,22 @@ viewer.js:
 - [ ] 進捗表示・中断、描画済みcanvasの解放（大きなPDF対策。ページ単位の遅延処理は対応済み）
 - [ ] 訳文の保存（HTML/PDF出力）
 
+## テスト
+
+自動（ブラウザ不要）: `node tests/check.mjs`（Node 18以降）。下記4つのPDFを取得し、文字データの有無（OCR要否）と、文字断片→段落のまとめ方を確認する。
+翻訳・OCR・重ね表示はChrome内蔵APIとTesseractが必要なので、拡張を読み込んで手動で確認する。
+
+| PDF | 見るところ |
+|---|---|
+| [minibarrailjet.pdf](https://jidelnivozy.cz/menu/doc/minibarrailjet.pdf)（文字データあり・多言語併記） | 翻訳元の言語に指定した言語だけ訳される。価格行は訳されない |
+| [bistrorailjet.pdf](https://jidelnivozy.cz/menu/doc/bistrorailjet.pdf)（文字データなし・多言語併記） | OCRが走る。「自動」は英語OCR（言語が混在）。誤認識行は原文のまま |
+| [000236482.pdf](https://www.mofa.go.jp/mofaj/files/000236482.pdf)（スキャン想定・約27p） | OCRが走る。スクロールで映ったページだけ処理される |
+| [rrde-3a3.0_manual_en.pdf](https://www.als-japan.com/dlc/manual/rrde_manual/rrde-3a3.0_manual_en.pdf)（英語マニュアル） | 段落単位で自然な訳になる。見出しは本文と別。文字が枠に収まる |
+
 ## 変更履歴
+
+### v1.4（2026-12-21）
+- 実PDFで確認する `tests/check.mjs` を追加。段落化の処理を `blocks.js` に切り出し（動作は変更なし）
 
 ### v1.3（2026-12-21）
 - 見出しが次の本文と同じ段落にまとまる問題を修正（同じ列の右端に届かない行を段落の終わりとみなす）

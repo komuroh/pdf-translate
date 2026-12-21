@@ -53,7 +53,22 @@ Translation: Chrome built-in Translator / LanguageDetector APIs (on-device). Lan
 - [ ] Progress display, cancel, freeing rendered canvases (for large PDFs; per-page lazy processing is done)
 - [ ] Save the translation (HTML/PDF export)
 
+## Tests
+
+Automatic (no browser): `node tests/check.mjs` (Node 18+). Fetches the four PDFs below and checks whether each has a text layer (needs OCR or not) and how text fragments are grouped into paragraphs.
+Translation, OCR and the overlay need Chrome's built-in APIs and Tesseract, so check those by hand with the extension loaded.
+
+| PDF | What to check |
+|---|---|
+| [minibarrailjet.pdf](https://jidelnivozy.cz/menu/doc/minibarrailjet.pdf) (text layer, multilingual) | Only the chosen source language is translated; price lines are not |
+| [bistrorailjet.pdf](https://jidelnivozy.cz/menu/doc/bistrorailjet.pdf) (no text layer, multilingual) | OCR runs; "auto" OCRs as English (mixed languages); misread lines stay as the original |
+| [000236482.pdf](https://www.mofa.go.jp/mofaj/files/000236482.pdf) (assumed scan, ~27 pages) | OCR runs; only pages scrolled into view are processed |
+| [rrde-3a3.0_manual_en.pdf](https://www.als-japan.com/dlc/manual/rrde_manual/rrde-3a3.0_manual_en.pdf) (English manual) | Natural paragraph-level translation; headings stay separate; text fits its box |
+
 ## Changelog
+
+### v1.4 (2026-12-21)
+- Added `tests/check.mjs`, which checks real PDFs. Moved the paragraph-grouping code into `blocks.js` (no behavior change)
 
 ### v1.3 (2026-12-21)
 - Fixed headings being merged into the following paragraph (a line that does not reach the column's right edge now ends the paragraph)
